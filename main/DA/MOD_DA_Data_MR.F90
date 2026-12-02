@@ -20,7 +20,6 @@ MODULE MOD_DA_Data_MR
    USE MOD_Precision
    USE MOD_SPMD_Task
    USE MOD_Namelist
-   USE MOD_Pixelset
    USE MOD_Vars_Global
    USE MOD_Vars_TimeInvariants
    USE MOD_Vars_TimeVariables, ONLY: z0m
@@ -52,6 +51,7 @@ MODULE MOD_DA_Data_MR
       character(len=16)                   :: source_name
       character(len=32)                   :: sensor_name
       character(len=16)                   :: var_name
+      integer                             :: istream
 
    END type MR_config_type
 
@@ -85,16 +85,16 @@ CONTAINS
 
 !-----------------------------------------------------------------------------
 
-   SUBROUTINE MR_init(this, pixelset, source_name, sensor_name, var_name)
+   SUBROUTINE MR_init(this, source_name, sensor_name, var_name, istream)
 
 !-----------------------------------------------------------------------------
       class(MR_type), intent(inout)       :: this
-      type(pixelset_type), intent(in)     :: pixelset ! target pixel/patch set
-      character(len=*), intent(in)        :: source_name ! observation source class
-      character(len=*), intent(in)        :: sensor_name ! sensor/subdirectory name
-      character(len=*), intent(in)        :: var_name    ! observation variable/file prefix
+      character(len=*), intent(in)        :: source_name                   ! observation source class
+      character(len=*), intent(in)        :: sensor_name                   ! sensor/subdirectory name
+      character(len=*), intent(in)        :: var_name                      ! observation variable/file prefix
+      integer, intent(in)                 :: istream                       ! Namelist observation stream index
 !-----------------------------------------------------------------------------
-      CALL this%y%init(pixelset, source_name, sensor_name, var_name)
+      CALL this%y%init(source_name, sensor_name, var_name, DEF_DA_OBS_RES(istream))
 
    END SUBROUTINE MR_init
 
@@ -103,23 +103,23 @@ CONTAINS
    SUBROUTINE MR_forward(this, idate, deltim)
 
 !-----------------------------------------------------------------------------
-      class(MR_type), intent(inout)       :: this   ! MODIS observation source object
-      integer,        intent(in)          :: idate(3) ! Current model date
-      real(r8),       intent(in)          :: deltim   ! Model time step (s)
+      class(MR_type), intent(inout)       :: this                          ! MODIS observation source object
+      integer,        intent(in)          :: idate(3)                      ! Current model date
+      real(r8),       intent(in)          :: deltim                        ! Model time step (s)
 
       integer                             :: iens, np, nens
       real(r8)                            :: fwet_snow_local, sigf_local
-      logical, allocatable                :: filter(:)       ! Valid patch mask for grid mapping
-      integer                             :: i, ip, ndata, isrc           ! Loop indices, valid count, and MPI source
-      integer                             :: ilat, ilon, ib, jb, il, jl   ! Observation grid and block indices
-      integer                             :: smesg(2), rmesg(2)           ! MPI message headers (rank and count)
-      integer, allocatable                :: iloc(:)         ! Local observation indices on IO process
-      integer, allocatable                :: itemp(:)        ! Received observation indices on master
-      real(r8), allocatable               :: dtemp(:,:)     ! MPI buffer for ensemble H(x)
-      real(r8)                            :: dummy_pdata(1,1)            ! Placeholder for non-worker processes
-      real(r8)                            :: area_obs                   ! Total mapped patch area in grid cell
-      type(block_data_real8_2d)           :: area_wgrid ! Area-weight sums on observation grid
-      type(block_data_real8_3d)           :: hx_wgrid   ! Gridded ensemble H(x) before normalization
+      logical, allocatable                :: filter(:)                     ! Valid patch mask for grid mapping
+      integer                             :: i, ip, ndata, isrc            ! Loop indices, valid count, and MPI source
+      integer                             :: ilat, ilon, ib, jb, il, jl    ! Observation grid and block indices
+      integer                             :: smesg(2), rmesg(2)            ! MPI message headers (rank and count)
+      integer, allocatable                :: iloc(:)                       ! Local observation indices on IO process
+      integer, allocatable                :: itemp(:)                      ! Received observation indices on master
+      real(r8), allocatable               :: dtemp(:,:)                    ! MPI buffer for ensemble H(x)
+      real(r8)                            :: dummy_pdata(1,1)              ! Placeholder for non-worker processes
+      real(r8)                            :: area_obs                      ! Total mapped patch area in grid cell
+      type(block_data_real8_2d)           :: area_wgrid                    ! Area-weight sums on observation grid
+      type(block_data_real8_3d)           :: hx_wgrid                      ! Gridded ensemble H(x) before normalization
 
 !-----------------------------------------------------------------------------
       CALL this%clear()
@@ -293,11 +293,10 @@ CONTAINS
 
 !-----------------------------------------------------------------------------
 
-   SUBROUTINE MR_set_init(this, pixelset, configs)
+   SUBROUTINE MR_set_init(this, configs)
 
 !-----------------------------------------------------------------------------
       class(MR_set_type), intent(inout)   :: this
-      type(pixelset_type), intent(in)     :: pixelset
       type(MR_config_type), intent(in)    :: configs(:)
       integer                             :: is
 !-----------------------------------------------------------------------------
@@ -314,9 +313,9 @@ CONTAINS
       allocate(this%cfgs(this%nsensor), this%sensors(this%nsensor))
       this%cfgs = configs
       DO is = 1, this%nsensor
-         CALL this%sensors(is)%init(pixelset, &
+         CALL this%sensors(is)%init( &
             this%cfgs(is)%source_name, this%cfgs(is)%sensor_name, &
-            this%cfgs(is)%var_name)
+            this%cfgs(is)%var_name, this%cfgs(is)%istream)
       ENDDO
 
    END SUBROUTINE MR_set_init

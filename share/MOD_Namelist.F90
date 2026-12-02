@@ -612,6 +612,10 @@ MODULE MOD_Namelist
 !    Sensor frequency in GHz used by observation operators when needed.
 !    Mainly used by passive-microwave brightness temperature operators.
 !
+! DEF_DA_OBS_RES(:)
+!    Target aggregation grid interval in degrees for each PM/MR stream.
+!    The same interval is used for longitude and latitude.
+!
 ! DEF_DA_ENS_NUM
 !    Number of perturbed ensemble members.
 !
@@ -649,6 +653,7 @@ MODULE MOD_Namelist
    character(len=16)  :: DEF_DA_OBS_VAR(10)        = ''
    character(len=16)  :: DEF_DA_OBS_TARGET(10)     = ''
    real(r8)           :: DEF_DA_OBS_FGHZ(10)       = 1.4
+   real(r8)           :: DEF_DA_OBS_RES(10)        = 0.1_r8
 
    integer            :: DEF_DA_ENS_NUM            = 20
    logical            :: DEF_DA_ENS_SM             = .false.
@@ -1534,6 +1539,7 @@ CONTAINS
       DEF_DA_OBS_VAR,                         &
       DEF_DA_OBS_TARGET,                      &
       DEF_DA_OBS_FGHZ,                        &
+      DEF_DA_OBS_RES,                         &
       DEF_DA_ENS_NUM,                         &
       DEF_DA_ENS_SM,                          &
       DEF_DA_ENS_SNOW,                        &
@@ -2350,6 +2356,7 @@ ENDIF
       CALL mpi_bcast (DEF_DA_OBS_VAR                         ,160 ,mpi_character ,p_address_master ,p_comm_glb ,p_err)
       CALL mpi_bcast (DEF_DA_OBS_TARGET                      ,160 ,mpi_character ,p_address_master ,p_comm_glb ,p_err)
       CALL mpi_bcast (DEF_DA_OBS_FGHZ                        ,10  ,mpi_real8     ,p_address_master ,p_comm_glb ,p_err)
+      CALL mpi_bcast (DEF_DA_OBS_RES                         ,10  ,mpi_real8     ,p_address_master ,p_comm_glb ,p_err)
       CALL mpi_bcast (DEF_DA_ENS_NUM                         ,1   ,mpi_integer   ,p_address_master ,p_comm_glb ,p_err)
       CALL mpi_bcast (DEF_DA_ENS_SM                          ,1   ,mpi_logical   ,p_address_master ,p_comm_glb ,p_err)
       CALL mpi_bcast (DEF_DA_ENS_SOILPARAM                   ,1   ,mpi_logical   ,p_address_master ,p_comm_glb ,p_err)

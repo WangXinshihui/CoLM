@@ -63,7 +63,7 @@ CONTAINS
          ENDIF
       ENDDO
 
-      CALL snow%init(landpatch, configs)
+      CALL snow%init(configs)
 
       deallocate(configs)
 
@@ -90,7 +90,7 @@ CONTAINS
       real(r8)                            :: patch_wind, patch_tair
       real(r8)                            :: delta_swe, swe_after
       real(r8)                            :: depth_before, mass_before, depth_scale, mass_scale
-      real(r8), parameter                 :: thin_snow = 0.01_r8       ! Snow-node initialization threshold [m]
+      real(r8), parameter                 :: thin_snow = 0.01_r8                    ! Snow-node initialization threshold [m]
       real(r8), parameter                 :: snow_eps = 1.0e-5_r8
       real(r8)                            :: zi_snow_local(lb-1:0)                  ! Snow-layer interface depths [m]
 !-----------------------------------------------------------------------------
