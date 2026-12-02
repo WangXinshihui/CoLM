@@ -61,7 +61,7 @@ CONTAINS
          ENDIF
       ENDDO
 
-      CALL st%init(landpatch, configs)
+      CALL st%init(configs)
 
       deallocate(configs)
 

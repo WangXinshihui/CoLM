@@ -49,32 +49,32 @@ MODULE MOD_DA_Ens
    SAVE
 
    ! Parameters
-   real(r8)                                 :: dt                                         ! Time step in hours
+   real(r8)                                  :: dt                                        ! Time step in hours
 
    ! Forcing perturbations (Table 4 in [1])
-   integer,  parameter                      :: nvar_forc = 4                              ! Forcing variable count (prcp, sw, lw, t)
-   real(r8), parameter                      :: tau_forc = 24.0                            ! Correlation time scale in hours
-   real(r8)                                 :: phi_forc                                   ! Forcing AR(1) correlation [-]
-   real(r8)                                 :: sigma_eps_forc                             ! Forcing AR(1) noise std. [-]
-   real(r8), dimension(nvar_forc)           :: sigma_forc = (/0.5, 0.3, 20.0, 1.0/)       ! Forcing perturbation standard deviations
-   real(r8), dimension(nvar_forc, nvar_forc):: C_forc = reshape([                         &
+   integer,  parameter                       :: nvar_forc = 4                             ! Forcing variable count (prcp, sw, lw, t)
+   real(r8), parameter                       :: tau_forc = 24.0                           ! Correlation time scale in hours
+   real(r8)                                  :: phi_forc                                  ! Forcing AR(1) correlation [-]
+   real(r8)                                  :: sigma_eps_forc                            ! Forcing AR(1) noise std. [-]
+   real(r8), dimension(nvar_forc)            :: sigma_forc = (/0.5, 0.3, 20.0, 1.0/)      ! Forcing perturbation standard deviations
+   real(r8), dimension(nvar_forc, nvar_forc) :: C_forc = reshape([                        &
       1.0, -0.8,  0.5, 0.0,                                                               &
       -0.8,  1.0, -0.5, 0.4,                                                              &
       0.5, -0.5,  1.0, 0.4,                                                               &
       0.0,  0.4,  0.4, 1.0], shape=[nvar_forc, nvar_forc])                                ! Forcing cross-correlation matrix [-]
-   real(r8), allocatable                    :: r_prev_forc (:,:,:)                        ! Previous step forcing perturbations
-   real(r8), allocatable                    :: r_curr_forc (:,:,:)                        ! Current step forcing perturbations
-   logical                                  :: initialized = .false.                      ! Flag to indicate if is initialized
+   real(r8), allocatable                     :: r_prev_forc (:,:,:)                       ! Previous step forcing perturbations
+   real(r8), allocatable                     :: r_curr_forc (:,:,:)                       ! Current step forcing perturbations
+   logical                                   :: initialized = .false.                     ! Flag to indicate if is initialized
 
    ! Soil moisture perturbations
-   integer,  parameter                      :: nvar_sm = nl_soil                          ! Number of perturbed soil moisture layers
-   real(r8), parameter                      :: tau_sm = 3.0                               ! Correlation time scale in hours
-   real(r8)                                 :: phi_sm                                     ! Soil moisture AR(1) correlation [-]
-   real(r8)                                 :: sigma_eps_sm                               ! Soil AR(1) noise standard deviation [-]
-   real(r8), dimension(nvar_sm)             :: sigma_sm = (/                              &
+   integer,  parameter                       :: nvar_sm = nl_soil                         ! Number of perturbed soil moisture layers
+   real(r8), parameter                       :: tau_sm = 3.0                              ! Correlation time scale in hours
+   real(r8)                                  :: phi_sm                                    ! Soil moisture AR(1) correlation [-]
+   real(r8)                                  :: sigma_eps_sm                              ! Soil AR(1) noise standard deviation [-]
+   real(r8), dimension(nvar_sm)              :: sigma_sm = (/                             &
          0.105_r8, 0.166_r8, 0.102_r8, 6.61e-3_r8, 3.69e-3_r8,                            &
          1.22e-3_r8, 1.83e-3_r8, 2.61e-3_r8, 3.65e-3_r8, 4.55e-3_r8 /)                    ! Soil moisture std. deviations [kg/m2]
-   real(r8), dimension(nvar_sm,nvar_sm)     :: C_sm = reshape([                           &
+   real(r8), dimension(nvar_sm,nvar_sm)      :: C_sm = reshape([                          &
          1.0_r8, 0.9_r8, 0.8_r8, 0.7_r8, 0.6_r8, 0.5_r8, 0.4_r8, 0.3_r8, 0.2_r8, 0.1_r8,  &
          0.9_r8, 1.0_r8, 0.9_r8, 0.8_r8, 0.7_r8, 0.6_r8, 0.5_r8, 0.4_r8, 0.3_r8, 0.2_r8,  &
          0.8_r8, 0.9_r8, 1.0_r8, 0.9_r8, 0.8_r8, 0.7_r8, 0.6_r8, 0.5_r8, 0.4_r8, 0.3_r8,  &
@@ -85,17 +85,18 @@ MODULE MOD_DA_Ens
          0.3_r8, 0.4_r8, 0.5_r8, 0.6_r8, 0.7_r8, 0.8_r8, 0.9_r8, 1.0_r8, 0.9_r8, 0.8_r8,  &
          0.2_r8, 0.3_r8, 0.4_r8, 0.5_r8, 0.6_r8, 0.7_r8, 0.8_r8, 0.9_r8, 1.0_r8, 0.9_r8,  &
          0.1_r8, 0.2_r8, 0.3_r8, 0.4_r8, 0.5_r8, 0.6_r8, 0.7_r8, 0.8_r8, 0.9_r8, 1.0_r8], &
-         shape=[nvar_sm, nvar_sm])                                                          ! Cross-layer correlation
-   real(r8), allocatable                     :: r_prev_sm   (:,:,:)                      ! Previous step soil moisture perturbation
-   real(r8), allocatable                     :: r_curr_sm   (:,:,:)                      ! Current step soil moisture perturbation
+         shape=[nvar_sm, nvar_sm])                                                        ! Cross-layer correlation
+   real(r8), allocatable                     :: r_prev_sm   (:,:,:)                       ! Previous step soil moisture perturbation
+   real(r8), allocatable                     :: r_curr_sm   (:,:,:)                       ! Current step soil moisture perturbation
 
-   integer, parameter                        :: nvar_snow = 1                            ! Number of perturbed snow variables
-   real(r8), parameter                       :: tau_snow = 6.0_r8                        ! Correlation time scale [hours]
-   real(r8), parameter                       :: sigma_snow = 0.01_r8                     ! Standard deviation of relative snow depth perturbations
-   real(r8)                                  :: phi_snow                                 ! AR(1) autocorrelation coefficient
-   real(r8)                                  :: sigma_eps_snow                           ! AR(1) innovation scaling factor
-   real(r8), allocatable                     :: r_prev_snow (:,:,:)                      ! Previous snow depth perturbations
-   real(r8), allocatable                     :: r_curr_snow (:,:,:)                      ! Current snow depth perturbations
+   ! Snow perturbations
+   integer, parameter                        :: nvar_snow = 1                             ! Number of perturbed snow variables
+   real(r8), parameter                       :: tau_snow = 6.0_r8                         ! Correlation time scale [hours]
+   real(r8), parameter                       :: sigma_snow = 0.01_r8                      ! Standard deviation of relative snow depth perturbations
+   real(r8)                                  :: phi_snow                                  ! AR(1) autocorrelation coefficient
+   real(r8)                                  :: sigma_eps_snow                            ! AR(1) innovation scaling factor
+   real(r8), allocatable                     :: r_prev_snow (:,:,:)                       ! Previous snow depth perturbations
+   real(r8), allocatable                     :: r_curr_snow (:,:,:)                       ! Current snow depth perturbations
 
 !-----------------------------------------------------------------------
 
@@ -111,33 +112,33 @@ CONTAINS
 !   moisture using temporally correlated AR(1) processes. Forcing
 !   perturbations also account for cross-variable error correlations.
 !-----------------------------------------------------------------------
-      real(r8), intent(in)                  :: deltim
+      real(r8), intent(in)                   :: deltim
 
-      integer                               :: np, i, j, info, iens, il
-      real(r8)                              :: u1(DEF_DA_ENS_NUM/2)                       ! Uniform random samples [-]
-      real(r8)                              :: u2(DEF_DA_ENS_NUM/2)                       ! Uniform random samples [-]
-      real(r8)                              :: cov_matrix_forc(nvar_forc,nvar_forc)       ! Forcing covariance matrix
-      real(r8)                              :: L_forc(nvar_forc,nvar_forc)                ! Forcing covariance Cholesky factor
-      real(r8)                              :: z_forc(nvar_forc,DEF_DA_ENS_NUM)           ! Standard normal forcing samples [-]
-      real(r8)                              :: mean_z_forc(nvar_forc)                     ! Mean of raw forcing normal samples [-]
-      real(r8)                              :: std_z_forc(nvar_forc)                      ! Std. of forcing normal samples [-]
-      real(r8)                              :: mean_r_forc(nvar_forc)                     ! Mean forcing perturbations after AR(1)
-      real(r8)                              :: zxL_forc(nvar_forc,DEF_DA_ENS_NUM)         ! Correlated forcing innovations
-      real(r8)                              :: z_sm(nvar_sm,DEF_DA_ENS_NUM)               ! Normal soil moisture samples [-]
-      real(r8)                              :: mean_z_sm(nvar_sm)                         ! Mean of raw soil normal samples [-]
-      real(r8)                              :: std_z_sm(nvar_sm)                          ! Sample std. of soil normal samples [-]
-      real(r8)                              :: cov_matrix_sm(nvar_sm,nvar_sm)             ! Soil moisture covariance matrix
-      real(r8)                              :: L_sm(nvar_sm,nvar_sm)                      ! Soil covariance Cholesky factor
-      real(r8)                              :: zxL_sm(nvar_sm,DEF_DA_ENS_NUM)             ! Correlated soil moisture innovations
-      real(r8)                              :: mean_r_sm(nvar_sm)                         ! Mean soil moisture perturbations
-      real(r8)                              :: z_snow(DEF_DA_ENS_NUM)                     ! Normal snow depth samples [-]
-      real(r8)                              :: mean_z_snow                                ! Mean of raw snow depth normal samples [-]
-      real(r8)                              :: std_z_snow                                 ! Sample std. of snow depth normal samples [-]
-      real(r8)                              :: mean_r_snow(nvar_snow)                     ! Mean snow depth perturbations
-      real(r8)                              :: a_snow(DEF_DA_ENS_NUM)                     ! Perturbed snow depths [m]
-      real(r8)                              :: wf_total                                   ! Sand, clay and silt mass fraction [-]
-      real(r8)                              :: clay_pct, silt_pct                         ! Mineral texture percentages [%]
-      real(r8)                              :: sigma_porsl, sigma_hksati                  ! Std. of porosity and log10 conductivity
+      integer                                :: np, i, j, info, iens, il
+      real(r8)                               :: u1(DEF_DA_ENS_NUM/2)                      ! Uniform random samples [-]
+      real(r8)                               :: u2(DEF_DA_ENS_NUM/2)                      ! Uniform random samples [-]
+      real(r8)                               :: cov_matrix_forc(nvar_forc,nvar_forc)      ! Forcing covariance matrix
+      real(r8)                               :: L_forc(nvar_forc,nvar_forc)               ! Forcing covariance Cholesky factor
+      real(r8)                               :: z_forc(nvar_forc,DEF_DA_ENS_NUM)          ! Standard normal forcing samples [-]
+      real(r8)                               :: mean_z_forc(nvar_forc)                    ! Mean of raw forcing normal samples [-]
+      real(r8)                               :: std_z_forc(nvar_forc)                     ! Std. of forcing normal samples [-]
+      real(r8)                               :: mean_r_forc(nvar_forc)                    ! Mean forcing perturbations after AR(1)
+      real(r8)                               :: zxL_forc(nvar_forc,DEF_DA_ENS_NUM)        ! Correlated forcing innovations
+      real(r8)                               :: z_sm(nvar_sm,DEF_DA_ENS_NUM)              ! Normal soil moisture samples [-]
+      real(r8)                               :: mean_z_sm(nvar_sm)                        ! Mean of raw soil normal samples [-]
+      real(r8)                               :: std_z_sm(nvar_sm)                         ! Sample std. of soil normal samples [-]
+      real(r8)                               :: cov_matrix_sm(nvar_sm,nvar_sm)            ! Soil moisture covariance matrix
+      real(r8)                               :: L_sm(nvar_sm,nvar_sm)                     ! Soil covariance Cholesky factor
+      real(r8)                               :: zxL_sm(nvar_sm,DEF_DA_ENS_NUM)            ! Correlated soil moisture innovations
+      real(r8)                               :: mean_r_sm(nvar_sm)                        ! Mean soil moisture perturbations
+      real(r8)                               :: z_snow(DEF_DA_ENS_NUM)                    ! Normal snow depth samples [-]
+      real(r8)                               :: mean_z_snow                               ! Mean of raw snow depth normal samples [-]
+      real(r8)                               :: std_z_snow                                ! Sample std. of snow depth normal samples [-]
+      real(r8)                               :: mean_r_snow(nvar_snow)                    ! Mean snow depth perturbations
+      real(r8)                               :: a_snow(DEF_DA_ENS_NUM)                    ! Perturbed snow depths [m]
+      real(r8)                               :: wf_total                                  ! Sand, clay and silt mass fraction [-]
+      real(r8)                               :: clay_pct, silt_pct                        ! Mineral texture percentages [%]
+      real(r8)                               :: sigma_porsl, sigma_hksati                 ! Std. of porosity and log10 conductivity
 !-----------------------------------------------------------------------
       IF (.not. p_is_worker) RETURN
 
@@ -161,7 +162,7 @@ CONTAINS
          ! Apply fixed soil parameter samples from the const file once.
          porsl_ens  = spread(porsl,  2, DEF_DA_ENS_NUM+1)
          hksati_ens = spread(hksati, 2, DEF_DA_ENS_NUM+1)
-         
+
          IF (DEF_DA_ENS_SOILPARAM) THEN
             DO np = 1, numpatch
                IF (patchtype(np) /= 0) CYCLE
@@ -368,8 +369,7 @@ CONTAINS
 
             DO i = 1, nvar_snow
                DO j = 1, DEF_DA_ENS_NUM
-                  r_curr_snow(np,i,j) = phi_snow * r_prev_snow(np,i,j) &
-                                    + sigma_eps_snow * sigma_snow * z_snow(j)
+                  r_curr_snow(np,i,j) = phi_snow * r_prev_snow(np,i,j) + sigma_eps_snow * sigma_snow * z_snow(j)
                ENDDO
             ENDDO
 
@@ -392,7 +392,7 @@ CONTAINS
             DO j = 1, DEF_DA_ENS_NUM
                snowdp_ens(j,np) = a_snow(j)
             ENDDO
-         ENDIF  
+         ENDIF
       ENDDO
 
    END SUBROUTINE ensemble
@@ -406,7 +406,7 @@ CONTAINS
 !   Save the current model states, forcing, and diagnostic and flux
 !   outputs into ensemble member.
 !-----------------------------------------------------------------------
-      integer, intent(in)                   :: iens
+      integer, intent(in)                    :: iens
 !-----------------------------------------------------------------------
       IF (numpatch > 0) THEN
          ! Restart states
@@ -539,7 +539,7 @@ CONTAINS
 !   Load the states, forcing, and flux outputs of an ensemble member
 !   into the model variables.
 !-----------------------------------------------------------------------------
-      integer, intent(in)                   :: iens
+      integer, intent(in)                    :: iens
 !-----------------------------------------------------------------------------
       IF (numpatch > 0) THEN
          ! Soil hydraulic parameters

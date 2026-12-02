@@ -29,6 +29,7 @@ MODULE MOD_DA_Data_SiteType
 !   'longitude', 'time', <var_name>, and 'sigma'. Coordinates are in degrees;
 !   'time' is seconds since the beginning of the current UTC day, and 'sigma'
 !   is the observation error standard deviation in the observed units.
+!   Longitudes may use either convention and are normalized to [-180,180).
 !
 ! SUPPORTED:
 !   +--------+----------+----------------------+--------------------------+
@@ -56,6 +57,7 @@ MODULE MOD_DA_Data_SiteType
    USE MOD_Mesh
    USE MOD_Vars_Global
    USE MOD_TimeManager
+   USE MOD_Utils, only: lon_between_floor
    IMPLICIT NONE
 
 !-----------------------------------------------------------------------------
@@ -171,13 +173,15 @@ CONTAINS
          CALL ncio_read_bcast_serial(obs_file_name, trim(this%var_name), y    )
          CALL ncio_read_bcast_serial(obs_file_name, 'sigma',             sigma)
 
+         lon = modulo(lon+180.0_r8,360.0_r8) - 180.0_r8
          allocate(valid(size(time)))
          valid = time >= sdate(3)          .and.  &
             time <  sdate(3) + deltim      .and.  &
             lat  >= DEF_domain%edges       .and.  &
             lat  <= DEF_domain%edgen       .and.  &
-            lon  >= DEF_domain%edgew       .and.  &
-            lon  <= DEF_domain%edgee       
+            (abs(DEF_domain%edgee-DEF_domain%edgew) >= 360.0_r8 .or. &
+             modulo(lon-DEF_domain%edgew,360.0_r8) <= &
+             modulo(DEF_domain%edgee-DEF_domain%edgew,360.0_r8))
          this%nobs = count(valid)
 
          IF (this%nobs > 0) THEN
@@ -249,8 +253,7 @@ CONTAINS
                ENDIF
             ENDDO
             DO ilon = 1, pixel%nlon
-               IF (pixel%lon_w(ilon) <= this%lon(iobs) .and. &
-                  pixel%lon_e(ilon) >  this%lon(iobs)) THEN
+               IF (lon_between_floor(this%lon(iobs),pixel%lon_w(ilon),pixel%lon_e(ilon))) THEN
                   pixel_ilon(iobs) = ilon
                   EXIT
                ENDIF
