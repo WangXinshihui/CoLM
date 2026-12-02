@@ -26,7 +26,6 @@ MODULE MOD_DA_Data_SNOW
 !-----------------------------------------------------------------------------
    USE MOD_Precision
    USE MOD_Namelist
-   USE MOD_Pixelset
    USE MOD_Vars_Global
    USE MOD_Vars_TimeInvariants
    USE MOD_DA_Data_MR
@@ -38,39 +37,39 @@ MODULE MOD_DA_Data_SNOW
 !-----------------------------------------------------------------------------
    type :: Snow_type
 
-      type(Snow_config_type), allocatable :: cfgs(:)                        ! Configuration for each observation stream
-      logical                             :: use_mr = .false.               ! Include MODIS observations
+      type(Snow_config_type), allocatable  :: cfgs(:)                         ! Configuration for each observation stream
+      logical                              :: use_mr = .false.                ! Include MODIS observations
 
-      real(r8)                            :: dres                           ! Observation search radius in latitude and longitude [deg]
-      real(r8)                            :: locr                           ! Gaussian localization length scale [km]
-      real(r8)                            :: infl                           ! Background error covariance inflation factor
+      real(r8)                             :: dres                            ! Observation search radius in latitude and longitude [deg]
+      real(r8)                             :: locr                            ! Gaussian localization length scale [km]
+      real(r8)                             :: infl                            ! Background error covariance inflation factor
 
-      type(MR_set_type)                   :: mr                             ! MODIS observations and ensemble H(x)
+      type(MR_set_type)                    :: mr                              ! MODIS observations and ensemble H(x)
 
-      integer                             :: nobs = 0                       ! Total number of observations across enabled sources
-      real(r8), allocatable               :: lat(:)                         ! Observation latitudes [deg]
-      real(r8), allocatable               :: lon(:)                         ! Observation longitudes [deg]
-      real(r8), allocatable               :: y(:)                           ! Observed fractional snow cover
-      real(r8), allocatable               :: hx_obs(:,:)                        ! Observation-space ensemble H(x)
-      real(r8), allocatable               :: sigma(:)                       ! Observation error standard deviations
+      integer                              :: nobs = 0                        ! Total number of observations across enabled sources
+      real(r8), allocatable                :: lat(:)                          ! Observation latitudes [deg]
+      real(r8), allocatable                :: lon(:)                          ! Observation longitudes [deg]
+      real(r8), allocatable                :: y(:)                            ! Observed fractional snow cover
+      real(r8), allocatable                :: hx_obs(:,:)                     ! Observation-space ensemble H(x)
+      real(r8), allocatable                :: sigma(:)                        ! Observation error standard deviations
 
    CONTAINS
 
-      procedure                           :: init       => Snow_type_init    ! Configure enabled sources and assimilation parameters
-      procedure                           :: forward    => Snow_type_forward ! Compute model- and observation-space H(x)
-      procedure                           :: save       => Snow_type_save    ! Copy MR patch H(x) into forecast or analysis diagnostics
-      procedure                           :: clear      => Snow_type_clear   ! Clear current observations and H(x)
-      procedure                           :: concat     => Snow_type_concat  ! Combine observations and matching ensemble H(x)
-      procedure                           :: prepare    => Snow_type_prepare ! Prepare the local observation package for LETKF
+      procedure                            :: init       => Snow_type_init    ! Configure enabled sources and assimilation parameters
+      procedure                            :: forward    => Snow_type_forward ! Compute model- and observation-space H(x)
+      procedure                            :: save       => Snow_type_save    ! Copy MR patch H(x) into forecast or analysis diagnostics
+      procedure                            :: clear      => Snow_type_clear   ! Clear current observations and H(x)
+      procedure                            :: concat     => Snow_type_concat  ! Combine observations and matching ensemble H(x)
+      procedure                            :: prepare    => Snow_type_prepare ! Prepare the local observation package for LETKF
 
    END type Snow_type
 
    type :: Snow_config_type
 
-      character(len=16)                   :: source_name
-      character(len=32)                   :: sensor_name
-      character(len=16)                   :: var_name
-      integer                             :: istream
+      character(len=16)                    :: source_name
+      character(len=32)                    :: sensor_name
+      character(len=16)                    :: var_name
+      integer                              :: istream
 
    END type Snow_config_type
 
@@ -80,15 +79,14 @@ CONTAINS
 
 !-----------------------------------------------------------------------------
 
-   SUBROUTINE Snow_type_init(this, pixelset, configs)
+   SUBROUTINE Snow_type_init(this, configs)
 
 !-----------------------------------------------------------------------------
-      class(Snow_type),      intent(inout):: this
-      type(pixelset_type),  intent(in)    :: pixelset
-      type(Snow_config_type), intent(in)  :: configs(:)
+      class(Snow_type),      intent(inout) :: this
+      type(Snow_config_type), intent(in)   :: configs(:)
 
-      integer                             :: i, imr, nmr
-      type(MR_config_type), allocatable   :: mr_configs(:)
+      integer                              :: i, imr, nmr
+      type(MR_config_type), allocatable    :: mr_configs(:)
 !-----------------------------------------------------------------------------
       CALL this%clear()
       this%use_mr = .false.
@@ -111,10 +109,11 @@ CONTAINS
                mr_configs(imr)%source_name = configs(i)%source_name
                mr_configs(imr)%sensor_name = configs(i)%sensor_name
                mr_configs(imr)%var_name    = configs(i)%var_name
+               mr_configs(imr)%istream     = configs(i)%istream
             ENDIF
          ENDDO
 
-         CALL this%mr%init(pixelset, mr_configs)
+         CALL this%mr%init(mr_configs)
 
          deallocate(mr_configs)
       ENDIF
@@ -126,7 +125,7 @@ CONTAINS
    SUBROUTINE Snow_type_clear(this)
 
 !-----------------------------------------------------------------------------
-      class(Snow_type), intent(inout)     :: this
+      class(Snow_type), intent(inout)      :: this
 !-----------------------------------------------------------------------------
       this%nobs = 0
       IF (allocated(this%lat   )) deallocate(this%lat   )
@@ -144,7 +143,7 @@ CONTAINS
    SUBROUTINE Snow_type_concat(this)
 
 !-----------------------------------------------------------------------------
-      class(Snow_type), intent(inout)     :: this
+      class(Snow_type), intent(inout)      :: this
 !-----------------------------------------------------------------------------
       this%nobs = 0
       IF (allocated(this%lat   )) deallocate(this%lat   )
@@ -175,9 +174,9 @@ CONTAINS
    SUBROUTINE Snow_type_forward(this, idate, deltim)
 
 !-----------------------------------------------------------------------------
-      class(Snow_type), intent(inout)     :: this
-      integer,          intent(in)        :: idate(3)
-      real(r8),         intent(in)        :: deltim
+      class(Snow_type), intent(inout)      :: this
+      integer,          intent(in)         :: idate(3)
+      real(r8),         intent(in)         :: deltim
 !-----------------------------------------------------------------------------
       IF (this%use_mr) CALL this%mr%forward(idate, deltim)
       CALL this%concat()
@@ -189,11 +188,11 @@ CONTAINS
    SUBROUTINE Snow_type_save(this, is_analysis)
 
 !-----------------------------------------------------------------------------
-      class(Snow_type), intent(in)        :: this
-      logical,        intent(in)          :: is_analysis
+      class(Snow_type), intent(in)         :: this
+      logical,        intent(in)           :: is_analysis
 
-      integer                             :: istream, is, imr, np, iens
-      logical                             :: valid_hx
+      integer                              :: istream, is, imr, np, iens
+      logical                              :: valid_hx
 !-----------------------------------------------------------------------------
       IF (numpatch <= 0) RETURN
       IF (is_analysis .and. .not. DEF_DA) RETURN
@@ -262,17 +261,17 @@ CONTAINS
    SUBROUTINE Snow_type_prepare(this, np, nobs_p, y_p, hx_p, r_p)
 
 !-----------------------------------------------------------------------------
-      class(Snow_type),         intent(in):: this
-      integer,                intent(in)  :: np
-      integer,                intent(out) :: nobs_p
-      real(r8), allocatable,  intent(out) :: y_p(:)
-      real(r8), allocatable,  intent(out) :: hx_p(:,:)
-      real(r8), allocatable,  intent(out) :: r_p(:)
+      class(Snow_type),         intent(in) :: this
+      integer,                intent(in)   :: np
+      integer,                intent(out)  :: nobs_p
+      real(r8), allocatable,  intent(out)  :: y_p(:)
+      real(r8), allocatable,  intent(out)  :: hx_p(:,:)
+      real(r8), allocatable,  intent(out)  :: r_p(:)
 
-      integer                             :: iens, iobs
-      real(r8)                            :: lat_p, lon_p, dlat, dlon
-      logical,  allocatable               :: valid(:)
-      real(r8), allocatable               :: lat(:), lon(:), dist(:), hav(:)
+      integer                              :: iens, iobs
+      real(r8)                             :: lat_p, lon_p, dlat, dlon
+      logical,  allocatable                :: valid(:)
+      real(r8), allocatable                :: lat(:), lon(:), dist(:), hav(:)
 !-----------------------------------------------------------------------------
       nobs_p = 0
       IF (this%nobs == 0) RETURN

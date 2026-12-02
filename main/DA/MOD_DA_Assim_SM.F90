@@ -62,7 +62,7 @@ CONTAINS
          ENDIF
       ENDDO
 
-      CALL sm%init(landpatch, configs)
+      CALL sm%init(configs)
 
       deallocate(configs)
 

@@ -624,7 +624,7 @@ CONTAINS
       eps_bwater_i = (eps0_bwater-epsinf_water)/(1.+(2.*pi*f_hz*tau_bwater)**2)*(2.*pi*f_hz*tau_bwater) + &
          sigma_bwater/(2.*pi*eps0*f_hz)
       eps_fwater_r = epsinf_water + (eps0_fwater-epsinf_water)/(1+(2*pi*f_hz*tau_fwater)**2)
-      eps_fwater_i = (eps0_fwater-epsinf_water)/(1+(2*pi*f_hz*tau_fwater)**2)*(2.*pi*f_hz*tau_fwater) + &
+      eps_fwater_i = (eps0_fwater-epsinf_water)/(1+(2*pi*f_hz*tau_fwater)**2)*(2.*pi*f_hz*tau_fwater) +   &
          sigma_fwater/(2.*pi*eps0*f_hz)
 
       ! Calculate water refractive indices and normalized attenuation coefficients ([9], Eqs.14-15).
